@@ -1,0 +1,26 @@
+{
+  "name": "cindy-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Cindy Yang's site (gaea-cindy.web.app) on the G-Force backend, doc/cindy-site.md",
+  "scripts": {
+    "dev": "vite --port 5176",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 5176",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-router-dom": "^7.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.12"
+  }
+}
