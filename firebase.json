@@ -3,6 +3,11 @@
     "site": "gaea-cindy",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [
+      { "source": "/ZH", "destination": "/zh/", "type": 301 },
+      { "source": "/ZH/", "destination": "/zh/", "type": 301 },
+      { "source": "/ZH/:rest*", "destination": "/zh/:rest", "type": 301 }
+    ],
     "rewrites": [
       { "source": "/api/**", "run": { "serviceId": "gaea-backend", "region": "us-central1" } },
       { "source": "/media/**", "run": { "serviceId": "gaea-backend", "region": "us-central1" } },

@@ -1,29 +1,33 @@
-// EN / 中文, as the old site's setLang/initLang (site.js): the choice is
-// <html lang>, which site.css uses to show one of each <span data-l> pair,
-// remembered in this browser. L(en, zh) picks a string for text built in code.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+// URL-driven EN / 中文: `/` is always EN, `/zh/` is ZH. Switching navigates
+// between corresponding EN and `/zh/...` URLs so search engines index both.
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { langFromPath, langPath, swapLangPath, type Lang } from './langPaths';
 
-export type Lang = 'en' | 'zh';
-
-function initial(): Lang {
-  try {
-    const saved = localStorage.getItem('lang');
-    if (saved === 'en' || saved === 'zh') return saved;
-  } catch { /* no storage */ }
-  return navigator.language?.startsWith('zh') ? 'zh' : 'en';
-}
+export { langFromPath, langPath, swapLangPath, type Lang };
 
 interface LangCtx { lang: Lang; setLang: (l: Lang) => void; L: <T>(en: T, zh: T) => T; zh: boolean }
 const Ctx = createContext<LangCtx | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initial);
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const lang = langFromPath(pathname);
+
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  const setLang = useCallback((l: Lang) => {
-    setLangState(l);
-    try { localStorage.setItem('lang', l); } catch { /* no storage */ }
-  }, []);
-  const value = useMemo<LangCtx>(() => ({ lang, setLang, zh: lang === 'zh', L: (en, zh) => (lang === 'zh' ? zh : en) }), [lang, setLang]);
+
+  const setLang = useCallback((next: Lang) => {
+    const dest = swapLangPath(pathname, next, search, hash);
+    if (dest !== `${pathname}${search}${hash}`) navigate(dest);
+  }, [pathname, search, hash, navigate]);
+
+  const value = useMemo<LangCtx>(() => ({
+    lang,
+    setLang,
+    zh: lang === 'zh',
+    L: (en, zh) => (lang === 'zh' ? zh : en),
+  }), [lang, setLang]);
+
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
