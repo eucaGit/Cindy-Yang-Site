@@ -16,9 +16,9 @@ export interface Sale {
   photo: string; src: string; url: string; pinned: boolean;
 }
 export interface Listing { id: string; price: string; addr: string; meta: string; status: string; desc_en: string; desc_zh: string; photo: string }
-export interface Video { id: string; youtube: string; title_en: string; title_zh: string; sub_en: string; sub_zh: string }
+export interface Video { id: string; youtube: string; title_en: string; title_zh: string; sub_en: string; sub_zh: string; category?: string }
 export interface PostCard {
-  slug: string; date: string; tags: string[]; cover: string; title_en: string; title_zh: string; excerpt_en: string; excerpt_zh: string;
+  slug: string; date: string; tags: string[]; cover: string; title_en: string; title_zh: string; excerpt_en: string; excerpt_zh: string; category?: string;
 }
 export interface Post extends PostCard { body_en: string; body_zh: string }
 export interface Review { id: string; k: 's' | 'b' | 'c'; src: 'Z' | 'G'; n: string; d: string; w: string; t: string }
