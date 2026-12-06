@@ -2,7 +2,7 @@
 // links only to http(s) or the site's own pages, the old site's paths mapped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { asset, localHref, md, when } from '../src/lib/format.ts';
+import { asset, extractFaqs, localHref, md, when, youtubeId } from '../src/lib/format.ts';
 
 test('md escapes HTML and builds its few tags', () => {
   assert.equal(md('<script>x</script>'), '<p>&lt;script&gt;x&lt;/script&gt;</p>');
@@ -24,4 +24,48 @@ test('dates to the precision given', () => {
   assert.equal(when('2022', false), '2022');
   assert.equal(when('2022-09', false), 'Sep 2022');
   assert.equal(when('2022-09-28', true), '2022年9月28日');
+});
+
+test('youtubeId extracts valid 11-char IDs and rejects invalid or unsafe URLs', () => {
+  assert.equal(youtubeId('https://www.youtube.com/watch?v=GQNAWw-2gVo'), 'GQNAWw-2gVo');
+  assert.equal(youtubeId('https://youtu.be/GQNAWw-2gVo?t=30'), 'GQNAWw-2gVo');
+  assert.equal(youtubeId('https://www.youtube.com/shorts/GQNAWw-2gVo'), 'GQNAWw-2gVo');
+  assert.equal(youtubeId('https://www.youtube.com/embed/GQNAWw-2gVo'), 'GQNAWw-2gVo');
+  assert.equal(youtubeId('https://www.youtube.com/watch?v=short'), null);
+  assert.equal(youtubeId('https://evil.com/watch?v=GQNAWw-2gVo'), null);
+  assert.equal(youtubeId('javascript:alert(1)'), null);
+});
+
+test('md renders YouTube embeds, h3, lists, blockquotes, tables, and escapes XSS', () => {
+  const yt = md('https://youtu.be/GQNAWw-2gVo');
+  assert.match(yt, /<div class="embed-yt"><iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/GQNAWw-2gVo\?rel=0"/);
+  assert.equal(md('### South Palo Alto'), '<h3>South Palo Alto</h3>');
+  assert.equal(md('- One\n- Two'), '<ul><li>One</li><li>Two</li></ul>');
+  assert.equal(md('1. First\n2. Second'), '<ol><li>First</li><li>Second</li></ol>');
+  assert.equal(md('> Direct *answer* with `code`'), '<blockquote>Direct <em>answer</em> with <code>code</code></blockquote>');
+  const tbl = md('| Item | Cost |\n| --- | --- |\n| Tax | <script>alert(1)</script> |');
+  assert.match(tbl, /<div class="tbl-wrap"><table><thead><tr><th>Item<\/th><th>Cost<\/th><\/tr><\/thead><tbody><tr><td>Tax<\/td><td>&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/td><\/tr><\/tbody><\/table><\/div>/);
+});
+
+test('extractFaqs parses FAQ and 常见问题 sections cleanly', () => {
+  const src = [
+    '## Intro',
+    'Overview.',
+    '## FAQ',
+    '### How much is Palo Alto transfer tax?',
+    'Palo Alto charges **$3.30 per $1,000** plus Santa Clara County tax.',
+    '### Who pays it?',
+    'Negotiable between buyer and seller.',
+    '## Next Steps',
+    'Contact Cindy.',
+  ].join('\n\n');
+  assert.deepEqual(extractFaqs(src), [
+    { question: 'How much is Palo Alto transfer tax?', answer: 'Palo Alto charges $3.30 per $1,000 plus Santa Clara County tax.' },
+    { question: 'Who pays it?', answer: 'Negotiable between buyer and seller.' },
+  ]);
+
+  const zh = '## 常见问题\n\n### 卖房过户费谁出？\n\n通常买卖双方协商。\n';
+  assert.deepEqual(extractFaqs(zh), [
+    { question: '卖房过户费谁出？', answer: '通常买卖双方协商。' },
+  ]);
 });
