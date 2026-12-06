@@ -1,0 +1,31 @@
+name: Rebuild & Deploy Bilingual Static GEO Pages
+
+on:
+  workflow_dispatch:
+  # Uncomment once FIREBASE_SERVICE_ACCOUNT_GAEA_CINDY secret is configured:
+  # schedule:
+  #   - cron: '15 16 * * *' # 9:15 AM PDT / 8:15 AM PST
+  #   - cron: '45 22 * * *' # 3:45 PM PDT / 2:45 PM PST
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_CINDY_DOMAIN: https://cindy.gaearealty.com
+          PRERENDER_API_URL: https://cindy.gaearealty.com/api/v1/agent-site/cindy
+      - name: Deploy to Firebase Hosting
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GAEA_CINDY != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GAEA_CINDY }}
+          channelId: live
+          target: gaea-cindy
