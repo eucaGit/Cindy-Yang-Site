@@ -339,10 +339,10 @@ html[lang=zh] .fab{letter-spacing:.05em;font-size:14px}
 /* categorized bilingual video cards */
 .vid{display:flex;flex-direction:column}
 .vid .cap{padding:18px 20px 20px;display:flex;flex-direction:column;gap:5px;flex:1}
-.vid .cat-label{font-family:var(--greek);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gaea)}
+.vid .cap .cat-label{display:block;font-family:var(--greek);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gaea);margin-top:0}
 .vid .cap-main{font-size:16px;font-weight:500;color:#f3efe6;line-height:1.38}
 .vid .cap-alt{font-size:13.5px;color:rgba(235,230,219,.68);line-height:1.4}
-.vid .cap-sub{display:block;color:rgba(241,236,226,.48);font-size:12.5px;margin-top:4px}
+.vid .cap .cap-sub{display:block;color:rgba(241,236,226,.48);font-size:12.5px;margin-top:4px}
 .vids-empty{margin-top:32px;padding:34px 28px;border-radius:6px;text-align:center}
 .vids-empty p{color:var(--mute);margin-top:8px;font-size:15px}
 

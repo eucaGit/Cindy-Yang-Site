@@ -82,12 +82,30 @@ function parseTable(block: string): string | null {
   return `<div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
+function splitBlocks(src: string): string[] {
+  const out: string[] = [];
+  for (const raw of String(src || '').replace(/\r\n/g, '\n').split(/\n{2,}/)) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const lines = trimmed.split('\n');
+    let buf: string[] = [];
+    for (const line of lines) {
+      if (/^#{2,3}\s+/.test(line.trim())) {
+        if (buf.length) { out.push(buf.join('\n').trim()); buf = []; }
+        out.push(line.trim());
+      } else {
+        buf.push(line);
+      }
+    }
+    if (buf.length) out.push(buf.join('\n').trim());
+  }
+  return out.filter(Boolean);
+}
+
 // Escape-first Markdown: ##/### headings, images, YouTube embeds, lists, blockquotes,
 // pipe tables, **bold**, *italic*, `code`, [text](url).
 export function md(src: string): string {
-  return String(src || '').split(/\n{2,}/).map(block => {
-    const b = block.trim();
-    if (!b) return '';
+  return splitBlocks(src).map(b => {
     const im = b.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (im) return `<img src="${esc(asset(im[2]))}" alt="${esc(im[1])}" loading="lazy">`;
 
@@ -139,7 +157,7 @@ function stripMdPlain(s: string): string {
 const FAQ_HEADING_RE = /^##\s+(?:(?:faq|frequently asked questions)\b|常见问题|常见问答)/i;
 
 export function extractFaqs(src: string): FaqItem[] {
-  const blocks = String(src || '').split(/\n{2,}/).map(b => b.trim()).filter(Boolean);
+  const blocks = splitBlocks(src);
   const items: FaqItem[] = [];
   let inFaq = false;
   let currentQ = '';

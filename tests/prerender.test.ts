@@ -68,6 +68,20 @@ test('renderHtmlShell injects lang, canonical, hreflang, JSON-LD, and non-empty 
   assert.match(html, /<div id="root"><main><article><h1>帕洛阿尔托卖房过户税指南<\/h1><\/article><\/main><\/div>/);
 });
 
+test('renderHtmlShell preserves literal dollar replacement tokens ($&, $$, $\') in titles and body', () => {
+  const html = renderHtmlShell(TEMPLATE, {
+    lang: 'en',
+    title: 'Costs $$ & $& and $\' Guide',
+    description: 'Save $$ on $& fees',
+    canonical: 'https://cindy.gaearealty.com/blog/dollar-test',
+    alternates: [],
+    jsonLd: [],
+    bodyHtml: '<p>Price $$2.3M and $&amp; and $\' test</p>',
+  });
+  assert.match(html, /<title>Costs \$\$ &amp; \$&amp; and \$' Guide<\/title>/);
+  assert.match(html, /<div id="root"><p>Price \$\$2\.3M and \$&amp; and \$' test<\/p><\/div>/);
+});
+
 test('generateSitemap includes both languages for bilingual posts and skips missing language for single-language posts', () => {
   const xml = generateSitemap([BI_POST, EN_ONLY_POST]);
   assert.match(xml, /<loc>https:\/\/cindy\.gaearealty\.com\/blog\/palo-alto-transfer-tax<\/loc>/);

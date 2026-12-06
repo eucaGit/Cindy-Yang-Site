@@ -43,14 +43,14 @@ export function renderHtmlShell(template, opts) {
   ].filter(Boolean).join('\n    ');
 
   let out = template;
-  out = out.replace(/<html lang="[^"]*">/, `<html lang="${lang === 'zh' ? 'zh' : 'en'}">`);
-  out = out.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
+  out = out.replace(/<html lang="[^"]*">/, () => `<html lang="${lang === 'zh' ? 'zh' : 'en'}">`);
+  out = out.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`);
   out = out.replace(
     /<meta name="description" content="[^"]*">/,
-    `<meta name="description" content="${esc(description)}">`,
+    () => `<meta name="description" content="${esc(description)}">`,
   );
-  out = out.replace('</head>', `    ${headAdditions}\n  </head>`);
-  out = out.replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`);
+  out = out.replace('</head>', () => `    ${headAdditions}\n  </head>`);
+  out = out.replace('<div id="root"></div>', () => `<div id="root">${bodyHtml}</div>`);
   return out;
 }
 

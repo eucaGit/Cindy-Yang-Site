@@ -68,4 +68,10 @@ test('extractFaqs parses FAQ and 常见问题 sections cleanly', () => {
   assert.deepEqual(extractFaqs(zh), [
     { question: '卖房过户费谁出？', answer: '通常买卖双方协商。' },
   ]);
+
+  const singleNl = '## FAQ\n### Single newline question?\nSingle newline answer.';
+  assert.deepEqual(extractFaqs(singleNl), [
+    { question: 'Single newline question?', answer: 'Single newline answer.' },
+  ]);
+  assert.equal(md('### Heading\nParagraph under heading.'), '<h3>Heading</h3><p>Paragraph under heading.</p>');
 });
