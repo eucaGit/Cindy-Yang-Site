@@ -6,10 +6,17 @@ import { Link, useLocation } from 'react-router-dom';
 import Chat, { useChat } from '@/components/Chat';
 import Count from '@/components/Count';
 import { Footer, Nav } from '@/components/Chrome';
-import { T, useLang } from '@/lib/lang';
+import { langPath, T, useLang } from '@/lib/lang';
 import { useReveal, useSite } from '@/lib/site';
 import { asset, money, when } from '@/lib/format';
-import type { Review, Sale, Stats } from '@/lib/api';
+import type { Review, Sale, Stats, Video } from '@/lib/api';
+import {
+  resolveVideoCategory,
+  VIDEO_CATEGORIES,
+  videoCategoryLabel,
+  type VideoCategory,
+} from '@/lib/categories';
+import { applyHeadMeta, buildAlternates, buildHomeJsonLd } from '@/lib/seo';
 
 // The old page's numbers, until the site's own arrive.
 const STATS: Stats = { homes_closed: 169, total_volume_m: 304, largest_m: 11.56, reviews: 52, seller_past_year: '32 · $56.2M', seller_5yr: '80 · $122M', avg_price: '$1.8M' };
@@ -20,13 +27,29 @@ const split = (s: string) => { const [a, ...b] = String(s || '').split(' · '); 
 
 export default function Home() {
   const { data } = useSite();
-  const { L } = useLang();
+  const { lang, zh, L } = useLang();
   const chat = useChat();
   const loc = useLocation();
   useReveal();
   const s = data?.settings;
   const stats = { ...STATS, ...(s?.stats || {}) };
   const on = (k: string) => s?.features[k] !== false;
+
+  useEffect(() => {
+    const alt = buildAlternates('/', lang, true, true);
+    applyHeadMeta({
+      title: zh
+        ? 'Cindy Yang · Gaea 家易地产 · 硅谷买卖房专家'
+        : 'Cindy Yang · Gaea Realty · Silicon Valley Real Estate',
+      description: zh
+        ? 'Cindy Yang — 硅谷 Gaea 家易地产联合创始人，累计成交近 3 亿美元。专注 Palo Alto、Los Altos、Cupertino、Sunnyvale、San Jose 等 10 城买卖房与估值。'
+        : 'Cindy Yang — Silicon Valley real estate investor, co-founder of Gaea Realty, and women-empowerment advocate. 169+ homes closed across Santa Clara County.',
+      canonical: alt.canonical,
+      alternates: alt.alternates,
+      noindex: alt.noindex,
+      jsonLd: buildHomeJsonLd(lang),
+    });
+  }, [lang, zh]);
 
   // arriving from another page at /#section: go there once the content is in
   useEffect(() => {
@@ -88,10 +111,10 @@ export default function Home() {
       {/* 03 · VIDEOS */}
       {on('video') && data && data.videos.length > 0 && (
         <section id="videos" className="dark"><div className="wrap">
-          <div className="eyebrow"><b>03</b> &nbsp;<T en="Home Tours · Video" zh="房屋视频" /></div>
+          <div className="eyebrow"><b>03</b> &nbsp;<T en="Video · Home Tours & Insights" zh="视频专区 · 独家房源与成长分享" /></div>
           <h2 style={{ marginTop: 16 }}><T en="See how we present a home." zh="看看我们如何呈现一个家。" /></h2>
-          <p className="lead" style={{ marginTop: 18 }}><T en="Every listing gets a cinematic tour. This is how your home will meet its buyers." zh="每一套房源都有电影级的视频导览 —— 你的房子，也会这样被买家看见。" /></p>
-          <div className="vids">{data.videos.map(v => <VideoCard key={v.id} id={v.youtube} title={L(v.title_en, v.title_zh || v.title_en)} sub={L(v.sub_en || '', v.sub_zh || v.sub_en || '')} />)}</div>
+          <p className="lead" style={{ marginTop: 18 }}><T en="Exclusive listings, seller playbooks, and reflections on growth — presented bilingually." zh="独家代理房源、卖房秘籍与成长感悟 —— 中英文双语呈现。" /></p>
+          <VideoGallery videos={data.videos} />
           <a className="btn ghost" style={{ marginTop: 28 }} href={s?.channel || 'https://www.youtube.com/@gaearealty'} target="_blank" rel="noopener"><T en="More on YouTube" zh="在 YouTube 查看更多" /></a>
         </div></section>
       )}
@@ -152,10 +175,10 @@ export default function Home() {
         <div className="eyebrow"><b>07</b> &nbsp;<T en="My Growth Journey" zh="成长历程" /></div>
         <h2 style={{ marginTop: 16 }}><T en="From cadet to founder." zh="从军校学员，到创业者。" /></h2>
         <div className="story">
-          <Link to="/blog/from-cadet-to-founder" className="reveal"><img src="/img/growth-journey.webp" alt="Cindy Yang — My Growth Journey, from cadet to graduate" loading="lazy" /></Link>
+          <Link to={langPath('/blog/from-cadet-to-founder', lang)} className="reveal"><img src="/img/growth-journey.webp" alt="Cindy Yang — My Growth Journey, from cadet to graduate" loading="lazy" /></Link>
           <div className="stack">
-            <Link to="/blog/from-cadet-to-founder" className="reveal"><img src="/img/corps-of-cadets.webp" alt="Cindy Yang — Texas A&M University Corps of Cadets" loading="lazy" /></Link>
-            <Link className="post-card glass reveal" to="/blog/from-cadet-to-founder">
+            <Link to={langPath('/blog/from-cadet-to-founder', lang)} className="reveal"><img src="/img/corps-of-cadets.webp" alt="Cindy Yang — Texas A&M University Corps of Cadets" loading="lazy" /></Link>
+            <Link className="post-card glass reveal" to={langPath('/blog/from-cadet-to-founder', lang)}>
               <div className="eyebrow" style={{ fontSize: 11 }}><b>Blog</b></div>
               <h3><T en="How a military-school student became a Silicon Valley founder" zh="一个军校生，如何走进硅谷地产与创业" /></h3>
               <p><T en="Discipline, perseverance, growth — read the story →" zh="自律、坚持、成长 —— 阅读全文 →" /></p>
@@ -165,7 +188,7 @@ export default function Home() {
         {on('blog') && (
           <div className="posts">
             {(data?.posts || []).filter(p => p.slug !== 'from-cadet-to-founder').slice(0, 3).map(p => (
-              <Link key={p.slug} className="post-card glass" to={`/blog/${encodeURIComponent(p.slug)}`}>
+              <Link key={p.slug} className="post-card glass" to={langPath(`/blog/${encodeURIComponent(p.slug)}`, lang)}>
                 {p.cover && <div className="cv" style={bg(p.cover)} />}
                 <div className="in"><div className="note">{p.date}</div><h3>{L(p.title_en, p.title_zh || p.title_en)}</h3><p>{L(p.excerpt_en, p.excerpt_zh || p.excerpt_en)}</p></div>
               </Link>
@@ -251,16 +274,64 @@ function Portfolio({ sales }: { sales: Sale[] }) {
   );
 }
 
-function VideoCard({ id, title, sub }: { id: string; title: string; sub: string }) {
+function VideoGallery({ videos }: { videos: Video[] }) {
+  const { zh } = useLang();
+  const [cat, setCat] = useState<'all' | VideoCategory>('all');
+  const countOf = (k: 'all' | VideoCategory) =>
+    k === 'all' ? videos.length : videos.filter(v => resolveVideoCategory(v) === k).length;
+  const shown = cat === 'all' ? videos : videos.filter(v => resolveVideoCategory(v) === cat);
+
+  return (
+    <>
+      <div className="tabs" style={{ marginTop: 30 }}>
+        <button className={`tab${cat === 'all' ? ' on' : ''}`} onClick={() => setCat('all')}>
+          {zh ? `全部 (${countOf('all')})` : `All (${countOf('all')})`}
+        </button>
+        {VIDEO_CATEGORIES.map(c => (
+          <button key={c.key} className={`tab${cat === c.key ? ' on' : ''}`} onClick={() => setCat(c.key)}>
+            {zh ? `${c.zh} · ${c.en} (${countOf(c.key)})` : `${c.en} · ${c.zh} (${countOf(c.key)})`}
+          </button>
+        ))}
+      </div>
+      {shown.length > 0 ? (
+        <div className="vids">
+          {shown.map(v => <VideoCard key={v.id} video={v} />)}
+        </div>
+      ) : (
+        <div className="vids-empty glass">
+          <b>{zh ? '精彩视频即将上线' : 'New videos coming soon'}</b>
+          <p>{zh ? '本栏目内容正在持续更新，敬请期待。' : 'New bilingual videos for this category are on the way.'}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function VideoCard({ video: v }: { video: Video }) {
+  const { zh } = useLang();
   const [play, setPlay] = useState(false);
+  const cat = videoCategoryLabel(resolveVideoCategory(v));
+  const enTitle = (v.title_en || '').trim();
+  const zhTitle = (v.title_zh || '').trim();
+  const mainTitle = zh ? (zhTitle || enTitle) : (enTitle || zhTitle);
+  const altTitle = zh
+    ? (enTitle && enTitle !== mainTitle ? enTitle : '')
+    : (zhTitle && zhTitle !== mainTitle ? zhTitle : '');
+  const sub = zh ? (v.sub_zh || v.sub_en || '') : (v.sub_en || v.sub_zh || '');
+
   return (
     <div className="vid glass">
-      <div className="fr" style={play ? undefined : { backgroundImage: `url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')` }} onClick={() => setPlay(true)}>
+      <div className="fr" style={play ? undefined : { backgroundImage: `url('https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg')` }} onClick={() => setPlay(true)}>
         {play
-          ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen title="Home tour video" />
+          ? <iframe src={`https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen title={mainTitle || 'Video'} />
           : <i />}
       </div>
-      <div className="cap">{title}<span>{sub}</span></div>
+      <div className="cap">
+        <span className="cat-label">{zh ? `${cat.zh} · ${cat.en}` : `${cat.en} · ${cat.zh}`}</span>
+        <div className="cap-main">{mainTitle}</div>
+        {altTitle && <div className="cap-alt">{altTitle}</div>}
+        {sub && <span className="cap-sub">{sub}</span>}
+      </div>
     </div>
   );
 }
